@@ -1,0 +1,8 @@
+FROM bitnami/spark:3.5.0
+USER root
+RUN pip install --no-cache-dir vaderSentiment==3.3.2 langdetect==1.0.9 psycopg2-binary==2.9.9 loguru==0.7.2 python-dotenv==1.0.0 pyarrow==14.0.2
+RUN curl -L https://jdbc.postgresql.org/download/postgresql-42.6.0.jar -o /opt/bitnami/spark/jars/postgresql-42.6.0.jar
+COPY processing/ /app/processing/
+COPY ml/ /app/ml/
+WORKDIR /app
+USER 1001

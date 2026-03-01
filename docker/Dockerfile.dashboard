@@ -1,0 +1,7 @@
+FROM python:3.11-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y gcc && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir flask==3.0.0 flask-socketio==5.3.6 flask-cors==4.0.0 psycopg2-binary==2.9.9 SQLAlchemy==2.0.23 python-dotenv==1.0.0 loguru==0.7.2 eventlet==0.35.2
+COPY dashboard/ ./dashboard/
+EXPOSE 5000
+CMD ["python", "dashboard/app.py"]

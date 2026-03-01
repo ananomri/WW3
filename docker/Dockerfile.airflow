@@ -1,0 +1,8 @@
+FROM apache/airflow:2.8.0-python3.11
+USER root
+RUN apt-get update && apt-get install -y curl openjdk-17-jdk-headless && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+USER airflow
+RUN pip install --no-cache-dir apache-airflow-providers-postgres==5.10.0 apache-airflow-providers-apache-spark==4.7.1 psycopg2-binary==2.9.9 loguru==0.7.2
+COPY orchestration/dags/ /opt/airflow/dags/
+EXPOSE 8080

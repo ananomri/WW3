@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WarWatch — Geopolitical Tension Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #020b14;
+      --bg2: #040f1c;
+      --panel: #061525;
+      --border: #0d3a5c;
+      --accent: #00d4ff;
+      --red: #ff2d55;
+      --orange: #ff6b35;
+      --yellow: #ffd60a;
+      --green: #00ff8c;
+      --text: #c8dff0;
+      --dim: #4a7a9b;
+      --glow: 0 0 20px rgba(0,212,255,0.3);
+      --red-glow: 0 0 20px rgba(255,45,85,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; padding: 0 20px; }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(180deg, rgba(4,15,28,0.98) 0%, transparent 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 42px; height: 42px;
+      border: 2px solid var(--red);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: var(--red-glow);
+      animation: pulse-border 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 10px rgba(255,45,85,0.3); }
+      50% { box-shadow: 0 0 25px rgba(255,45,85,0.7), 0 0 50px rgba(255,45,85,0.3); }
+    }
+
+    .logo-text {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #fff;
+    }
+
+    .logo-text span { color: var(--red); }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--dim);
+    }
+
+    .live-dot {
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--green);
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    #clock { color: var(--accent); font-size: 13px; }
+
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+      padding: 20px 0;
+      min-height: calc(100vh - 80px);
+    }
+
+    /* PANEL */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.6;
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::before {
+      content: '▶';
+      color: var(--accent);
+      font-size: 8px;
+    }
+
+    /* TENSION GAUGE */
+    .gauge-panel {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px;
+    }
+
+    .gauge-wrapper {
+      position: relative;
+      width: 240px;
+      height: 160px;
+      margin: 10px 0;
+    }
+
+    .gauge-svg { width: 100%; height: 100%; }
+
+    .gauge-value {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+
+    .gauge-number {
+      font-family: 'Orbitron', monospace;
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+      transition: color 0.5s;
+    }
+
+    .gauge-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 4px;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      margin-top: 16px;
+      padding: 8px 28px;
+      border-radius: 2px;
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      border: 1px solid;
+      transition: all 0.5s;
+    }
+
+    .status-CRITICAL { color: var(--red); border-color: var(--red); box-shadow: var(--red-glow); animation: critical-pulse 1s ease-in-out infinite; }
+    .status-HIGH     { color: var(--orange); border-color: var(--orange); }
+    .status-MEDIUM   { color: var(--yellow); border-color: var(--yellow); }
+    .status-LOW      { color: var(--green); border-color: var(--green); }
+    .status-NO_DATA  { color: var(--dim); border-color: var(--dim); }
+
+    @keyframes critical-pulse {
+      0%,100% { box-shadow: 0 0 10px rgba(255,45,85,0.3); }
+      50% { box-shadow: 0 0 30px rgba(255,45,85,0.8); }
+    }
+
+    .gauge-stats {
+      display: flex;
+      gap: 32px;
+      margin-top: 20px;
+    }
+
+    .gauge-stat {
+      text-align: center;
+    }
+
+    .gauge-stat-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .gauge-stat-lbl {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+
+    /* LEFT PANEL: Source breakdown */
+    .source-panel {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+
+    .source-item {
+      margin-bottom: 16px;
+    }
+
+    .source-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .source-name { font-weight: 600; color: #fff; }
+    .source-count { color: var(--dim); font-family: 'Share Tech Mono', monospace; }
+
+    .progress-bar {
+      height: 4px;
+      background: rgba(13,58,92,0.5);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1s ease;
+      background: linear-gradient(90deg, var(--accent), var(--blue));
+    }
+
+    .tension-mini {
+      font-size: 11px;
+      color: var(--dim);
+      margin-top: 4px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* RIGHT PANEL: Alert log */
+    .alert-panel {
+      grid-column: 3;
+      grid-row: 1 / 3;
+    }
+
+    .alert-item {
+      padding: 10px;
+      border: 1px solid rgba(13,58,92,0.5);
+      border-radius: 3px;
+      margin-bottom: 8px;
+      transition: border-color 0.3s;
+    }
+
+    .alert-item:hover { border-color: var(--accent); }
+
+    .alert-level-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 2px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 6px;
+    }
+
+    .badge-CRITICAL { background: rgba(255,45,85,0.15); color: var(--red); border: 1px solid rgba(255,45,85,0.3); }
+    .badge-HIGH     { background: rgba(255,107,53,0.15); color: var(--orange); border: 1px solid rgba(255,107,53,0.3); }
+    .badge-MEDIUM   { background: rgba(255,214,10,0.15); color: var(--yellow); border: 1px solid rgba(255,214,10,0.3); }
+    .badge-LOW      { background: rgba(0,255,140,0.1);  color: var(--green); border: 1px solid rgba(0,255,140,0.2); }
+
+    .alert-title {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .alert-meta {
+      font-size: 10px;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* TIMELINE CHART */
+    .chart-panel {
+      grid-column: 1 / 4;
+      grid-row: 3;
+    }
+
+    .chart-container { height: 220px; position: relative; }
+
+    /* POSTS FEED */
+    .posts-panel {
+      grid-column: 1 / 4;
+    }
+
+    .posts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .posts-grid::-webkit-scrollbar { width: 4px; }
+    .posts-grid::-webkit-scrollbar-track { background: var(--bg); }
+    .posts-grid::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .post-card {
+      background: rgba(4,15,28,0.8);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px;
+      transition: all 0.2s;
+      cursor: default;
+    }
+
+    .post-card:hover {
+      border-color: var(--accent);
+      background: rgba(0,212,255,0.03);
+    }
+
+    .post-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .post-title {
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .post-tension {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .post-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .post-source {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.2);
+      color: var(--accent);
+      font-family: 'Share Tech Mono', monospace;
+      border-radius: 2px;
+    }
+
+    .post-countries {
+      font-size: 10px;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .sentiment-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .sentiment-negative { background: rgba(255,45,85,0.1); color: #ff6b8a; border: 1px solid rgba(255,45,85,0.2); }
+    .sentiment-neutral  { background: rgba(74,122,155,0.1); color: var(--dim); border: 1px solid rgba(74,122,155,0.2); }
+    .sentiment-positive { background: rgba(0,255,140,0.1); color: var(--green); border: 1px solid rgba(0,255,140,0.2); }
+
+    /* TIMELINE chart colors */
+    .tension-HIGH { color: var(--orange); }
+    .tension-CRITICAL { color: var(--red); }
+    .tension-MEDIUM { color: var(--yellow); }
+    .tension-LOW { color: var(--green); }
+
+    /* Scanline effect */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0,0,0,0.02) 0px,
+        rgba(0,0,0,0.02) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Loading */
+    .loading {
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .main-grid { grid-template-columns: 1fr 1fr; }
+      .gauge-panel { grid-column: 1 / 3; }
+      .source-panel { grid-column: 1; grid-row: 2; }
+      .alert-panel { grid-column: 2; grid-row: 2; }
+      .chart-panel { grid-column: 1 / 3; }
+      .posts-panel { grid-column: 1 / 3; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚠</div>
+        <div>
+          <div class="logo-text">WAR<span>WATCH</span></div>
+          <div style="font-size:10px;color:var(--dim);letter-spacing:2px;margin-top:2px;">GEOPOLITICAL TENSION INTELLIGENCE</div>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="live-dot"></div>
+        <span>LIVE</span>
+        <span id="clock">--:--:--</span>
+        <span style="color:var(--border)">|</span>
+        <span>Iran · Israel · Global Conflict Monitor</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="main-grid">
+
+    <!-- LEFT: Source breakdown -->
+    <div class="panel source-panel">
+      <div class="panel-title">Data Sources</div>
+      <div id="source-breakdown"><div class="loading">Loading sources...</div></div>
+      <div style="margin-top:20px;">
+        <div class="panel-title">Pipeline Status</div>
+        <div id="pipeline-status">
+          <div class="source-item">
+            <div class="source-header">
+              <span class="source-name">Kafka Streaming</span>
+              <span style="color:var(--green);font-size:10px;">● ACTIVE</span>
+            </div>
+          </div>
+          <div class="source-item">
+            <div class="source-header">
+              <span class="source-name">Spark Processing</span>
+              <span style="color:var(--green);font-size:10px;">● ACTIVE</span>
+            </div>
+          </div>
+          <div class="source-item">
+            <div class="source-header">
+              <span class="source-name">Airflow DAG</span>
+              <span style="color:var(--yellow);font-size:10px;">● SCHEDULED</span>
+            </div>
+          </div>
+          <div class="source-item">
+            <div class="source-header">
+              <span class="source-name">PostgreSQL</span>
+              <span style="color:var(--green);font-size:10px;">● CONNECTED</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: Tension Gauge -->
+    <div class="panel gauge-panel">
+      <div class="panel-title">Global Tension Index</div>
+      <div class="gauge-wrapper">
+        <svg class="gauge-svg" viewBox="0 0 240 140">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#00ff8c"/>
+              <stop offset="40%" style="stop-color:#ffd60a"/>
+              <stop offset="70%" style="stop-color:#ff6b35"/>
+              <stop offset="100%" style="stop-color:#ff2d55"/>
+            </linearGradient>
+          </defs>
+          <!-- Background arc -->
+          <path d="M 20 120 A 100 100 0 0 1 220 120"
+                fill="none" stroke="rgba(13,58,92,0.5)" stroke-width="14" stroke-linecap="round"/>
+          <!-- Value arc -->
+          <path id="gauge-arc"
+                d="M 20 120 A 100 100 0 0 1 220 120"
+                fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round"
+                stroke-dasharray="314 314" stroke-dashoffset="314"/>
+          <!-- Needle -->
+          <line id="gauge-needle" x1="120" y1="120" x2="120" y2="30"
+                stroke="white" stroke-width="2" stroke-linecap="round"
+                transform="rotate(0 120 120)" opacity="0.8"/>
+          <circle cx="120" cy="120" r="5" fill="white" opacity="0.8"/>
+          <!-- Scale markers -->
+          <text x="16" y="138" fill="#4a7a9b" font-size="9" font-family="Share Tech Mono">0</text>
+          <text x="108" y="22" fill="#4a7a9b" font-size="9" font-family="Share Tech Mono" text-anchor="middle">0.5</text>
+          <text x="220" y="138" fill="#4a7a9b" font-size="9" font-family="Share Tech Mono" text-anchor="end">1.0</text>
+        </svg>
+        <div class="gauge-value">
+          <div class="gauge-number" id="tension-number">—</div>
+          <div class="gauge-label" style="color:var(--dim)">TENSION SCORE</div>
+        </div>
+      </div>
+      <div class="status-badge status-NO_DATA" id="status-badge">LOADING</div>
+      <div class="gauge-stats">
+        <div class="gauge-stat">
+          <div class="gauge-stat-val" id="stat-posts">—</div>
+          <div class="gauge-stat-lbl">POSTS TODAY</div>
+        </div>
+        <div class="gauge-stat">
+          <div class="gauge-stat-val" id="stat-critical" style="color:var(--red)">—</div>
+          <div class="gauge-stat-lbl">CRITICAL</div>
+        </div>
+        <div class="gauge-stat">
+          <div class="gauge-stat-val" id="stat-max" style="color:var(--orange)">—</div>
+          <div class="gauge-stat-lbl">PEAK TODAY</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Alert log -->
+    <div class="panel alert-panel">
+      <div class="panel-title">High Tension Posts</div>
+      <div id="alert-feed"><div class="loading">Loading alerts...</div></div>
+    </div>
+
+    <!-- FULL WIDTH: Timeline chart -->
+    <div class="panel chart-panel">
+      <div class="panel-title">30-Day Tension Timeline</div>
+      <div class="chart-container">
+        <canvas id="timeline-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- FULL WIDTH: Posts feed -->
+    <div class="panel posts-panel">
+      <div class="panel-title">Live Intelligence Feed</div>
+      <div class="posts-grid" id="posts-feed">
+        <div class="loading">Loading posts...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Clock ──────────────────────────────────────────────
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toUTCString().split(' ').slice(4,5)[0] + ' UTC';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Gauge animation ────────────────────────────────────
+function updateGauge(value) {
+  const pct = Math.min(Math.max(value, 0), 1);
+  const arcLen = 314;
+  const offset = arcLen - (arcLen * pct);
+  const arc = document.getElementById('gauge-arc');
+  if (arc) arc.style.strokeDashoffset = offset;
+
+  const needle = document.getElementById('gauge-needle');
+  if (needle) {
+    const angle = (pct * 180) - 90;
+    needle.setAttribute('transform', `rotate(${angle} 120 120)`);
+  }
+
+  const numEl = document.getElementById('tension-number');
+  if (numEl) {
+    numEl.textContent = (pct * 100).toFixed(0) + '%';
+    if (pct >= 0.75) numEl.style.color = '#ff2d55';
+    else if (pct >= 0.50) numEl.style.color = '#ff6b35';
+    else if (pct >= 0.25) numEl.style.color = '#ffd60a';
+    else numEl.style.color = '#00ff8c';
+  }
+}
+
+// ── Status ────────────────────────────────────────────
+async function loadStatus() {
+  try {
+    const res = await fetch('/api/status');
+    const d = await res.json();
+    const tension = d.avg_tension || 0;
+    updateGauge(tension);
+
+    const badge = document.getElementById('status-badge');
+    badge.className = 'status-badge status-' + (d.status || 'NO_DATA');
+    badge.textContent = d.status || 'NO DATA';
+
+    document.getElementById('stat-posts').textContent = (d.total_posts || 0).toLocaleString();
+    document.getElementById('stat-critical').textContent = d.critical_count || 0;
+    document.getElementById('stat-max').textContent = d.max_tension ? (d.max_tension * 100).toFixed(0) + '%' : '—';
+  } catch(e) { console.error(e); }
+}
+
+// ── Timeline chart ────────────────────────────────────
+let timelineChart = null;
+
+async function loadTimeline() {
+  try {
+    const res = await fetch('/api/timeline');
+    const data = await res.json();
+    if (!data.length) return;
+
+    const labels = data.map(d => d.date);
+    const tensions = data.map(d => (d.avg_tension * 100).toFixed(1));
+    const maxTensions = data.map(d => (d.max_tension * 100).toFixed(1));
+
+    const ctx = document.getElementById('timeline-chart').getContext('2d');
+
+    if (timelineChart) timelineChart.destroy();
+
+    timelineChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Avg Tension',
+            data: tensions,
+            borderColor: '#00d4ff',
+            backgroundColor: 'rgba(0,212,255,0.05)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#00d4ff',
+            pointRadius: 3,
+          },
+          {
+            label: 'Peak Tension',
+            data: maxTensions,
+            borderColor: '#ff2d55',
+            backgroundColor: 'rgba(255,45,85,0.03)',
+            borderWidth: 1,
+            borderDash: [4,4],
+            fill: false,
+            tension: 0.4,
+            pointRadius: 0,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: { color: '#4a7a9b', font: { family: 'Share Tech Mono', size: 10 } }
+          },
+          tooltip: {
+            backgroundColor: '#040f1c',
+            borderColor: '#0d3a5c',
+            borderWidth: 1,
+            titleColor: '#00d4ff',
+            bodyColor: '#c8dff0',
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(13,58,92,0.3)' },
+            ticks: { color: '#4a7a9b', font: { family: 'Share Tech Mono', size: 9 }, maxTicksLimit: 10 }
+          },
+          y: {
+            grid: { color: 'rgba(13,58,92,0.3)' },
+            ticks: { color: '#4a7a9b', font: { family: 'Share Tech Mono', size: 9 }, callback: v => v + '%' },
+            min: 0, max: 100
+          }
+        }
+      }
+    });
+  } catch(e) { console.error(e); }
+}
+
+// ── Source breakdown ───────────────────────────────────
+async function loadSources() {
+  try {
+    const res = await fetch('/api/source-breakdown');
+    const data = await res.json();
+    const el = document.getElementById('source-breakdown');
+    if (!data.length) { el.innerHTML = '<div class="loading">No data</div>'; return; }
+
+    const maxCount = Math.max(...data.map(d => d.count));
+    el.innerHTML = data.map(d => `
+      <div class="source-item">
+        <div class="source-header">
+          <span class="source-name">${d.source.toUpperCase()}</span>
+          <span class="source-count">${d.count.toLocaleString()} posts</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${(d.count/maxCount*100).toFixed(0)}%"></div>
+        </div>
+        <div class="tension-mini">avg tension: ${(d.avg_tension*100).toFixed(1)}% · sentiment: ${(d.avg_sentiment*100).toFixed(1)}%</div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+// ── Alert feed ─────────────────────────────────────────
+async function loadAlerts() {
+  try {
+    const res = await fetch('/api/recent-posts');
+    const posts = await res.json();
+    const el = document.getElementById('alert-feed');
+    const high = posts.filter(p => ['CRITICAL','HIGH'].includes(p.alert_level)).slice(0,8);
+
+    if (!high.length) { el.innerHTML = '<div class="loading">No high-tension posts</div>'; return; }
+
+    el.innerHTML = high.map(p => `
+      <div class="alert-item">
+        <div class="alert-level-badge badge-${p.alert_level}">${p.alert_level}</div>
+        <div class="alert-title">${(p.title||'').substring(0,90)}${p.title&&p.title.length>90?'…':''}</div>
+        <div class="alert-meta">
+          <span>${p.source?.toUpperCase()}</span>
+          <span style="color:${p.tension_score>=0.75?'#ff2d55':p.tension_score>=0.5?'#ff6b35':'#ffd60a'}">${(p.tension_score*100).toFixed(0)}%</span>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+// ── Posts feed ─────────────────────────────────────────
+function getTensionColor(score) {
+  if (score >= 0.75) return '#ff2d55';
+  if (score >= 0.5) return '#ff6b35';
+  if (score >= 0.25) return '#ffd60a';
+  return '#00ff8c';
+}
+
+async function loadPosts() {
+  try {
+    const res = await fetch('/api/recent-posts');
+    const posts = await res.json();
+    const el = document.getElementById('posts-feed');
+
+    if (!posts.length) { el.innerHTML = '<div class="loading">No posts yet — pipeline starting up...</div>'; return; }
+
+    el.innerHTML = posts.map(p => `
+      <div class="post-card">
+        <div class="post-header">
+          <div class="post-title">${(p.title||'No title').substring(0,100)}</div>
+          <div class="post-tension" style="color:${getTensionColor(p.tension_score)}">${(p.tension_score*100).toFixed(0)}%</div>
+        </div>
+        <div class="post-meta">
+          <span class="post-source">${(p.source||'').toUpperCase()}</span>
+          <span class="sentiment-pill sentiment-${p.sentiment_label||'neutral'}">${p.sentiment_label||'neutral'}</span>
+          ${p.countries_mentioned ? `<span class="post-countries">🌍 ${p.countries_mentioned}</span>` : ''}
+          <div class="alert-level-badge badge-${p.alert_level||'LOW'}" style="margin:0">${p.alert_level||'LOW'}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+// ── Init & refresh ─────────────────────────────────────
+async function refreshAll() {
+  await Promise.all([loadStatus(), loadSources(), loadAlerts(), loadPosts()]);
+}
+
+loadTimeline();
+refreshAll();
+setInterval(refreshAll, 30000);      // Refresh every 30s
+setInterval(loadTimeline, 300000);   // Timeline every 5min
+</script>
+</body>
+</html>

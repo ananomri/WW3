@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y gcc g++ curl && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir kafka-python==2.0.2 praw==7.7.1 newsapi-python==0.2.7 python-dotenv==1.0.0 loguru==0.7.2 tenacity==8.2.3
+COPY ingestion/ ./ingestion/
+CMD ["python", "ingestion/kafka_consumer.py"]

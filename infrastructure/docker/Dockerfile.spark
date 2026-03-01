@@ -1,0 +1,23 @@
+# ═══════════════════════════════════════════
+#   WarWatch — Spark Dockerfile
+# ═══════════════════════════════════════════
+FROM bitnami/spark:3.5.0
+
+USER root
+
+# Install Python dependencies
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# Install Kafka-Spark connector JARs
+RUN mkdir -p /opt/bitnami/spark/jars && \
+    curl -o /opt/bitnami/spark/jars/spark-sql-kafka.jar \
+    https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.12/3.5.0/spark-sql-kafka-0-10_2.12-3.5.0.jar 2>/dev/null || true
+
+WORKDIR /app
+
+COPY processing/ /app/processing/
+COPY ml/ /app/ml/
+COPY storage/ /app/storage/
+
+USER 1001
