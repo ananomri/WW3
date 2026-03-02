@@ -46,7 +46,7 @@ GDELT        →                →  Parquet         →  Sentiment ML →      
 ## Quick Start
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/warwatch.git
+git clone https://github.com/ananomri/WW3.git
 cd warwatch
 cp .env.example .env        # Add Reddit + NewsAPI keys
 ./scripts/setup.sh
@@ -99,5 +99,5 @@ warwatch/
 
 ---
 
-*Built as a Data Engineering portfolio project — demonstrates full pipeline from real-time streaming to ML-powered analytics.*  
-*Author: Your Name — Data Engineering Student, ISIM Monastir*
+
+*Author: ANAN OMRI— SW Student, ISIMM Monastir*
