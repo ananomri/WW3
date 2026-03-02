@@ -100,4 +100,4 @@ warwatch/
 ---
 
 
-*Author: ANAN OMRI— SW Student, ISIM Monastir*
+*Author: ANAN OMRI— SWE Student, ISIM Monastir*
